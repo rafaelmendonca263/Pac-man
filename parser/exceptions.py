@@ -8,5 +8,10 @@ class ParsingError(Exception):
 
 
 class ArgumentError(ParsingError):
-    def __init__(self, msg):
+    def __init__(self, msg: str):
         super().__init__(msg, 'Argument')
+
+
+class DataExtractionError(ParsingError):
+    def __init__(self, msg: str):
+        super().__init__(msg, 'Data Extraction')

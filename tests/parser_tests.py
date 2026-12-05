@@ -3,7 +3,7 @@ from colorama import Fore
 from parser import ArgParser, ArgumentError
 
 
-class Tests:
+class ParserTests:
     def __init__(self) -> None:
         self.intended: str = Fore.GREEN + 'Intended' + Fore.RESET + ' | '
         self.unexpected: str = Fore.RED + 'Unexpected' + Fore.RESET + ' | '
@@ -60,7 +60,7 @@ class Tests:
 
                 print(prefix + msg)
 
-        test_chars: str = '!@#$%^&*()+=\{\}[]|:;"\'<>,?/~`\\ '
+        test_chars: str = '!@#$%^&*()+={}[]|:;"\'<>,?/~`\\ '
         for char in test_chars:
             try:
                 parser = ArgParser(['program_name', char + '.json'])

@@ -1,5 +1,8 @@
-from exceptions import ArgumentError
 import re as regex
+import json
+from typing import Any
+from .exceptions import ArgumentError, DataExtractionError
+from .models import Config
 
 
 class ArgParser:
@@ -14,11 +17,34 @@ class ArgParser:
 
         config_file: str = self.args[1]
         if (
-            len(config_file) < 4 or
-            config_file.startswith('.') or
+            len(config_file) <= 4 or
+            not config_file[0].isalnum() or
             not config_file.endswith('.json') or
-            not regex.fullmatch(allowed_regex, config_file[:len(config_file) - 4])
+            not regex.fullmatch(
+                allowed_regex,
+                config_file[:len(config_file) - 4]
+            )
         ):
             raise ArgumentError(f'Invalid config file name: {config_file}')
 
         return config_file
+
+
+class ConfigParser:
+    def __init__(self, config_file: str) -> None:
+        self.config_file: str = config_file
+        self.config: Config
+
+    def get_config(self) -> Config:
+        file_content: dict[str, Any]
+        try:
+            with open(self.config_file) as file:
+                file_content = json.load(file)
+        except FileNotFoundError:
+            raise DataExtractionError(f'File {self.config_file} was not found')
+        except PermissionError:
+            raise DataExtractionError(
+                f'File {self.config_file} is missing permissions'
+            )
+
+        return Config.model_validate(file_content)
