@@ -1,5 +1,5 @@
 import re as regex
-import json
+import json5
 from typing import Any
 from .exceptions import ArgumentError, DataExtractionError
 from .models import Config
@@ -39,7 +39,14 @@ class ConfigParser:
         file_content: dict[str, Any]
         try:
             with open(self.config_file) as file:
-                file_content = json.load(file)
+                content = file.read()
+
+            content = "\n".join(
+                line for line in content.splitlines()
+                if not line.lstrip().startswith("#")
+            )
+
+            file_content = json5.loads(content)
         except FileNotFoundError:
             raise DataExtractionError(f'File {self.config_file} was not found')
         except PermissionError:
