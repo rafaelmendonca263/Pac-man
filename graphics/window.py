@@ -7,7 +7,7 @@ import sys
 from typing import Optional
 import pygame
 
-from graphics.Pygame_to_MLX import (
+from graphics.pygame_to_MLX import (
     mlx_init,
     mlx_new_window,
     mlx_key_hook,
