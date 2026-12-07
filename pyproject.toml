@@ -8,7 +8,8 @@ dependencies = [
     "pygame>=2.6.0",
     "json5>=0.17.3",
     "colorama>=0.4.6",
-    "pydantic >=2.14.4"
+    "pydantic>=2.14.4",
+    "mazegenerator",
 ]
 
 [dependency-groups]
@@ -29,3 +30,6 @@ check_untyped_defs = true
 members = [
     "Pac_Man",
 ]
+
+[tool.uv.sources]
+mazegenerator = { path = "wheels/mazegenerator-00001/mazegenerator-2.1.0-py3-none-any.whl" }
