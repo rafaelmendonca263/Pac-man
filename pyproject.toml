@@ -3,7 +3,7 @@ name = "pac-man"
 version = "0.1.0"
 description = "Pac-Man game project for 42 Lisboa"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10, <3.13"
 dependencies = [
     "pygame>=2.6.0",
 ]
