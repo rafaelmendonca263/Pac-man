@@ -1,4 +1,4 @@
-from maze_builder import Maze
+from .maze_builder import Maze
 
 
 __all__ = [

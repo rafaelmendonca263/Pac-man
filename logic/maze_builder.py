@@ -1,4 +1,5 @@
 from mazegenerator import MazeGenerator
+from entities import Entity
 
 
 class Maze:
@@ -46,6 +47,7 @@ class Maze:
             self.pos: tuple[int, int] = pos
             self.has_pacgum: bool = has_pacgum
             self.has_super_pacgum: bool = has_super_pacgum
+            self.occupators: list[Entity] = []
 
         @property
         def is_pattern(self) -> bool:
@@ -68,11 +70,12 @@ class Maze:
         """
         self.generator: MazeGenerator = MazeGenerator(
             size,
-            True,
+            False,
             (0, 0),
             (0, 0)
         )
 
+        self.size: tuple[int, int] = size
         self.grid = self._build_maze()
 
     def _build_maze(self) -> list[list['Maze.Cell']]:
@@ -93,13 +96,3 @@ class Maze:
                 maze[y].append(Maze.Cell(cell, (x, y)))
 
         return maze
-
-def main() -> None:
-    maze = Maze()
-
-    for row in maze.grid:
-        print('\t'.join([str(cell.walls) for cell in row]).expandtabs(4), end='\n\n')
-
-
-if __name__ == '__main__':
-    main()
