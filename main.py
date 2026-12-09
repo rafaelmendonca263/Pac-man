@@ -1,28 +1,35 @@
 """Main game loop and entry point for Pac-Man Blueprint."""
 
-import pygame
 from graphics.pygame_to_MLX import (
     mlx_init,
     mlx_new_window,
     mlx_key_hook,
     mlx_handle_events,
     mlx_loop_end,
+    mlx_clear_window,
+    mlx_sync,
+    KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN,
+    KEY_A, KEY_D, KEY_W, KEY_S,
 )
 from maze.maze import MAZE_MATRIX
 from rendering.renderer import GameRenderer
 from logic.pacman import Pacman
 from logic.ghost import Ghost
+from maze.maze import MAZE_MATRIX
+
+print(f"Linhas do labirinto: {len(MAZE_MATRIX)}")
+print(f"Colunas do labirinto: {len(MAZE_MATRIX[0])}")
 
 
 def handle_input(key: int, pacman: Pacman) -> None:
-    """Mapeia as teclas premidas para as direções do Pac-Man."""
-    if key == pygame.K_LEFT or key == pygame.K_a:
+    """Mapeia as teclas premidas para as direções do Pac-Man usando as constantes da MLX."""
+    if key == KEY_LEFT or key == KEY_A:
         pacman.set_direction((-1, 0))
-    elif key == pygame.K_RIGHT or key == pygame.K_d:
+    elif key == KEY_RIGHT or key == KEY_D:
         pacman.set_direction((1, 0))
-    elif key == pygame.K_UP or key == pygame.K_w:
+    elif key == KEY_UP or key == KEY_W:
         pacman.set_direction((0, -1))
-    elif key == pygame.K_DOWN or key == pygame.K_s:
+    elif key == KEY_DOWN or key == KEY_S:
         pacman.set_direction((0, 1))
 
 
@@ -40,42 +47,40 @@ def get_direction_string(direction_vector) -> str:
 
 
 def main() -> None:
+    print("DEBUG: A inicializar MLX...")
     mlx_init()
     
     tile_size = 32
     width = len(MAZE_MATRIX[0]) * tile_size
     height = len(MAZE_MATRIX) * tile_size
+    
+    print("DEBUG: A criar janela...")
     mlx_new_window(width, height, "Pac-Man Blueprint - 42 Edition")
     
+    print("DEBUG: A instanciar renderer...")
     renderer = GameRenderer(tile_size=tile_size)
+    
+    print("DEBUG: A carregar assets...")
     renderer.load_assets()
     
+    print("DEBUG: A instanciar entidades...")
     pacman = Pacman(start_x=1, start_y=1)
     ghost = Ghost(start_x=10, start_y=10)
     
     mlx_key_hook(lambda key: handle_input(key, pacman))
     
-    clock = pygame.time.Clock()
+    print("DEBUG: A entrar no loop principal...")
     running = True
     frame_counter = 0
     
     while running:
         running = mlx_handle_events(running)
+        mlx_clear_window()
 
-        # 1. Limpa o ecrã pintando tudo de preto para apagar o rasto anterior
-        # 1. Limpa o ecrã com preto para apagar o rasto anterior
-        screen = pygame.display.get_surface()
-        if screen:
-            screen.fill((0, 0, 0))
-
-        # 2. Atualiza a lógica
-        pacman.update(MAZE_MATRIX)
-        
         frame_counter += 1
         animation_frame = (frame_counter // 10) % 3
         current_dir = get_direction_string(pacman.get_direction())
 
-        # 3. Desenha os elementos de novo pela ordem correta
         renderer.draw_maze(MAZE_MATRIX)
         
         px, py = pacman.get_pixel_position()
@@ -84,8 +89,7 @@ def main() -> None:
         gx, gy = ghost.get_pixel_position()
         renderer.draw_ghost('blinky', gx, gy)
         
-        pygame.display.flip()
-        clock.tick(60)
+        mlx_sync(60)
 
     mlx_loop_end()
 

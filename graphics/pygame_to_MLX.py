@@ -5,10 +5,22 @@ import sys
 
 _key_callback = None
 screen = None
+_clock = None
+
+KEY_LEFT = pygame.K_LEFT
+KEY_RIGHT = pygame.K_RIGHT
+KEY_UP = pygame.K_UP
+KEY_DOWN = pygame.K_DOWN
+KEY_A = pygame.K_a
+KEY_D = pygame.K_d
+KEY_W = pygame.K_w
+KEY_S = pygame.K_s
 
 def mlx_init() -> None:
-    """Inicializa o motor do Pygame."""
+    """Inicializa o motor do Pygame e o relógio interno."""
+    global _clock
     pygame.init()
+    _clock = pygame.time.Clock()
 
 def mlx_new_window(width: int, height: int, title: str):
     """Cria a janela do jogo."""
@@ -22,23 +34,34 @@ def mlx_key_hook(func) -> None:
     _key_callback = func
 
 def mlx_handle_events(running_flag: bool) -> bool:
-    """
-    Processa os eventos pendentes do Pygame (fecho de janela, teclas, etc.)
-    e dispara os hooks respetivos.
-    """
+    """Processa os eventos pendentes do Pygame."""
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             return False
         elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                return False
             if _key_callback:
                 _key_callback(event.key)
     return running_flag
 
+def mlx_clear_window(color=(0, 0, 0)) -> None:
+    """Limpa o ecrã com uma cor (preto por defeito) para evitar rastos."""
+    if screen:
+        screen.fill(color)
+
+def mlx_sync(fps: int = 60) -> None:
+    """Atualiza o ecrã (flip), bombeia os eventos da janela e controla os FPS."""
+    pygame.display.flip()
+    pygame.event.pump()
+    if _clock:
+        _clock.tick(fps)
+
 def mlx_put_image_to_window(image, x: int, y: int) -> None:
-    """Desenha uma imagem na janela nas coordenadas (x, y)."""
+    """Desenha uma imagem no buffer da janela nas coordenadas (x, y)."""
     if screen and image:
         screen.blit(image, (x, y))
-        pygame.display.update((x, y, image.get_width(), image.get_height()))
+        # O update por tile foi removido para evitar o congelamento do ecrã
 
 def mlx_load_image_from_file(path: str):
     """Carrega uma imagem individual em formato PNG/BMP."""
