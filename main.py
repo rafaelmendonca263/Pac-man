@@ -11,11 +11,13 @@ from graphics.pygame_to_MLX import (
     KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN,
     KEY_A, KEY_D, KEY_W, KEY_S,
 )
-from maze.maze import MAZE_MATRIX
+from logic.maze_builder import Maze
 from rendering.renderer import GameRenderer
 from logic.pacman import Pacman
 from logic.ghost import Ghost
-from maze.maze import MAZE_MATRIX
+
+maze = Maze()
+MAZE_MATRIX = [[cell.walls for cell in row] for row in maze.grid]
 
 print(f"Linhas do labirinto: {len(MAZE_MATRIX)}")
 print(f"Colunas do labirinto: {len(MAZE_MATRIX[0])}")

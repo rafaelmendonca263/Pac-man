@@ -5,7 +5,7 @@ import pygame
 from typing import Dict, List, Any
 from graphics.pygame_to_MLX import (
     mlx_put_image_to_window,
-    mlx_load_image_from_file, 
+    mlx_load_image_from_file,
 )
 
 
@@ -22,7 +22,7 @@ class GameRenderer:
     def load_assets(self) -> None:
         """Carrega os sprites individuais e redimensiona-os automaticamente para o tile_size."""
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        
+
         # 1. Carregar as paredes (sprite_0 a sprite_8)
         for i in range(9):
             path = os.path.join(base_dir, "assets", "wall", f"sprite_{i}.png")
@@ -64,17 +64,23 @@ class GameRenderer:
                     self.items[item] = pygame.transform.scale(img, (self.tile_size, self.tile_size))
 
     def get_wall_sprite_index(self, cell_value: int, row_idx: int, col_idx: int) -> int:
-        """Calcula um índice de sprite de 0 a 8 variando com base no valor e na posição."""
+        """Seleciona o índice de sprite (0 a 8) para cada valor/bitmask da célula."""
         if cell_value <= 0:
             return 0
-        
-        # Se o valor for puramente estático (ex: sempre 1), usa a posição (row e col) 
-        # para espalhar os 9 sprites pelo labirinto de forma bonita e variada.
-        if cell_value == 1:
-            return (row_idx + col_idx) % 9
-            
-        # Para outros valores do gerador, usa o módulo para garantir que fica entre 0 e 8
-        return cell_value % 9
+
+        match cell_value:
+            case 15:
+                return 8  # bloco / padrão completo
+            case 1 | 2 | 4 | 8:
+                return 2  # 1 bit ativo
+            case 3 | 6 | 9 | 12:
+                return 4  # 2 bits ativos (cantos)
+            case 5 | 10:
+                return 1  # 2 bits opostos (linhas)
+            case 7 | 11 | 13 | 14:
+                return 8  # 3 bits ativos (junção)
+            case _:
+                return 0
 
     def draw_maze(self, maze_matrix) -> None:
         """Percorre a matriz de inteiros e desenha o sprite de parede correto."""
@@ -82,10 +88,10 @@ class GameRenderer:
             for col_idx, cell in enumerate(row):
                 x = col_idx * self.tile_size
                 y = row_idx * self.tile_size
-                
+
                 # Se for parede (valor maior que 0)
                 if cell > 0:
-                    sprite_idx = self.get_wall_sprite_index(cell)
+                    sprite_idx = self.get_wall_sprite_index(cell, row_idx, col_idx)
                     wall_img = self.wall_tiles.get(sprite_idx, self.wall_tiles.get(0))
                     print(f"Cell value: {cell} -> Sprite Index: {sprite_idx}")
                     if wall_img:
