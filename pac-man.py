@@ -1,6 +1,8 @@
 import sys
+import pygame
 from parser import ArgParser, ConfigParser, Config
 from graphics import mlx_init
+from logic import LevelManager
 
 
 def main() -> None:
@@ -10,23 +12,17 @@ def main() -> None:
     config_parser: ConfigParser = ConfigParser(config_file)
     config: Config = config_parser.get_config()
 
-#    print(
-#        f'highscore_filename: {config.highscore_filename}',
-#        f'levels: {' || '.join([f'width: {x} | height: {y})' for x, y in config.levels])}',
-#        f'lives: {config.lives}',
-#        f'pacgum: {config.pacgum}',
-#        f'pp_pacgum: {config.pp_pacgum}',
-#        f'pp_super_pacgum: {config.pp_super_pacgum}',
-#        f'pp_ghost: {config.pp_ghost}',
-#        f'seed: {config.seed}',
-#        f'lv_max_time: {config.lv_max_time}',
-#        sep='\n'
-#    )
-
     mlx_init()
+    level_manager: LevelManager = LevelManager(config)
+
     while True:
+        # Each one of these functions will handle events in
+        # their own loops with logic.EventHandler
+
         # MainMenu()
-        pass
+        level_manager.start_level_loop()
+        # PointsMenu()
+        # VictoryScreen()
 
 if __name__ == '__main__':
     main()
