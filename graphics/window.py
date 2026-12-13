@@ -29,7 +29,6 @@ class GameWindow:
 
     def setup(self) -> None:
         """Set up the MLX environment and create the window."""
-        mlx_init()
         self.screen = mlx_new_window(self.width, self.height, self.title)
 
     def handle_input(self, key_code: int) -> None:
