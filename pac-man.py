@@ -13,11 +13,12 @@ def main() -> None:
     config: Config = config_parser.get_config()
 
     mlx_init()
-    level_manager: LevelManager = LevelManager(config)
 
     while True:
         # Each one of these functions will handle events in
         # their own loops with logic.EventHandler
+
+        level_manager: LevelManager = LevelManager(config)
 
         # MainMenu()
         level_manager.start_level_loop()
