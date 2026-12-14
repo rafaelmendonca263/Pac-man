@@ -1,5 +1,7 @@
 from .max_values import MAX_SPEED
 from typing import TYPE_CHECKING
+from abc import ABC, abstractmethod
+from math import sqrt
 
 if TYPE_CHECKING:
     from .maze_builder import Maze
@@ -43,7 +45,7 @@ class Entity:
                 case 'left':
                     self._move_left()
         except:
-            pass
+            return False
 
         return True
 
@@ -65,32 +67,66 @@ class Player(Entity):
         self,
         maze: Maze,
         position: tuple[int, int],
-        speed: float = 2
     ) -> None:
-        super().__init__(maze, position, speed)
+        super().__init__(maze, position, 2)
 
 
-class Ghost(Entity):
+class Ghost(ABC, Entity):
     def __init__(
             self,
             maze: Maze,
             position: tuple[int, int],
-            speed: float = 3
         ) -> None:
-            super().__init__(maze, position, speed)
+            super().__init__(maze, position, 3)
+            self._target_tile: tuple[int, int]
+            self._last_tile: tuple[int, int] = [-1, -1]
+
+    def move(self, direction) -> bool:
+        temp: tuple[int, int] = self.position
+        if super().move(direction):
+            self._last_tile = temp
+            return True
+        return False
+
+    def _get_pacman_pos(self) -> tuple[int, int]:
+        return next(
+            (cell.pos for row in self._maze.grid for cell in row
+            if any(isinstance(e, Player) for e in cell.occupators)),
+            None
+        )
+
+    def _get_best_direction(self) -> str:
+        # to do: exclude last cell from available cells
+        x, y = self.position
+        current_cell: Maze.Cell = self._maze.grid[x][y]
+
+        return min(
+            (pair for pair in current_cell.open_neighbours
+            if pair[0].pos != self._last_tile),
+            key=lambda cell: abs(cell[0].pos[0] - self._target_tile[0]) +
+                            abs(cell[0].pos[1] - self._target_tile[1])
+        )[0]
+
+    @abstractmethod
+    def _set_target_tile(self, mode: str) -> None:
+        pass
 
 
 class Blinky(Ghost):
-    pass
+    def __init__(self, maze):
+        super().__init__(maze, (self._maze.size[0], 0))
 
 
 class Pinky(Ghost):
-    pass
+    def __init__(self, maze):
+        super().__init__(maze, (0, 0))
 
 
 class Inky(Ghost):
-    pass
+    def __init__(self, maze):
+        super().__init__(maze, self._maze.size)
 
 
 class Clyde(Ghost):
-    pass
+    def __init__(self, maze):
+        super().__init__(maze, (0, self._maze.size[1]))

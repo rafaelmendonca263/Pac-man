@@ -1,19 +1,30 @@
 from .maze_builder import Maze
+from .entities import Blinky, Pinky, Inky, Clyde, Ghost
 from parser import Config
 
 
 class Level:
     def __init__(
         self,
-        map: Maze,
+        maze: Maze,
         lv_num: int,
         manager: 'LevelManager'
     ) -> None:
-        self._map: Maze = map
+        self._map: Maze = maze
         self._number: int = lv_num
         self._manager: LevelManager = manager
+        self._ghosts: list[Ghost] = [
+            Blinky(maze),
+            Pinky(maze),
+            Inky(maze),
+            Clyde(maze)
+        ]
+
+    def _init_level(self) -> None:
+        pass
 
     def run(self) -> None:
+        self._init_level()
         # To do: build level loop
         pass
 
