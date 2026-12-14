@@ -1,0 +1,18 @@
+{
+  // Ficheiro de highscores
+  "highscore_filename": "highscores.json",
+
+  /* Níveis com [largura, altura] */
+  "levels": [
+    [14, 14],
+    [16, 16],
+  ],
+
+  "lives": 3,
+  "pacgum": 42,
+  "pp_pacgum": 10,
+  "pp_super_pacgum": 50,
+  "pp_ghost": 200,
+  "seed": 42,
+  "lv_max_time": 90,
+}

@@ -7,7 +7,7 @@ import sys
 from typing import Optional
 import pygame
 
-from graphics.Pygame_to_MLX import (
+from graphics.pygame_to_MLX import (
     mlx_init,
     mlx_new_window,
     mlx_key_hook,
@@ -29,7 +29,6 @@ class GameWindow:
 
     def setup(self) -> None:
         """Set up the MLX environment and create the window."""
-        mlx_init()
         self.screen = mlx_new_window(self.width, self.height, self.title)
 
     def handle_input(self, key_code: int) -> None:

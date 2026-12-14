@@ -1,17 +1,19 @@
-from abc import ABC
-from .maze_builder import Maze
 from .max_values import MAX_SPEED
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from .maze_builder import Maze
 
-class Entity(ABC):
+class Entity:
     def __init__(
-            self,
-            maze: Maze,
-            position: tuple[int, int],
-            speed: float = 2
-        ) -> None:
-        self._maze: Maze = maze
-        self._pos: list[int, int] = position
+        self,
+        maze: 'Maze',
+        position: tuple[int, int],
+        speed: float
+    ) -> None:
+        self._maze: 'Maze' = maze
+        self._starting_pos = position
+        self._pos: list[int, int] = list(self._starting_pos)
         self._speed: float = speed
 
     @property
@@ -59,8 +61,36 @@ class Entity(ABC):
 
 
 class Player(Entity):
-    pass
+    def __init__(
+        self,
+        maze: Maze,
+        position: tuple[int, int],
+        speed: float = 2
+    ) -> None:
+        super().__init__(maze, position, speed)
 
 
 class Ghost(Entity):
+    def __init__(
+            self,
+            maze: Maze,
+            position: tuple[int, int],
+            speed: float = 3
+        ) -> None:
+            super().__init__(maze, position, speed)
+
+
+class Blinky(Ghost):
+    pass
+
+
+class Pinky(Ghost):
+    pass
+
+
+class Inky(Ghost):
+    pass
+
+
+class Clyde(Ghost):
     pass

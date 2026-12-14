@@ -1,6 +1,6 @@
-from .terminal_view import Display
+from .pygame_to_MLX import mlx_init
 
 
 __all__ = [
-    'Display'
+    'mlx_init'
 ]

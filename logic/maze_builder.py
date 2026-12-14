@@ -47,7 +47,7 @@ class Maze:
             self.pos: tuple[int, int] = pos
             self.has_pacgum: bool = has_pacgum
             self.has_super_pacgum: bool = has_super_pacgum
-            self.occupators: list[Entity] = []
+            self.occupators: list['Entity'] = []
 
         @property
         def is_pattern(self) -> bool:
@@ -60,13 +60,12 @@ class Maze:
 
     def __init__(
             self,
-            size: tuple[int, int] = (14, 14)
+            size: tuple[int, int]
         ) -> None:
         """Initializes the Maze and generates its grid.
 
         Args:
             size: The (width, height) of the maze in cells.
-                Defaults to (14, 14).
         """
         self.generator: MazeGenerator = MazeGenerator(
             size,
