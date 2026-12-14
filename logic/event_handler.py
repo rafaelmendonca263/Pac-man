@@ -14,7 +14,7 @@ class EventHandler:
 
         return {
             "up": keys[pygame.K_w] or keys[pygame.K_UP],
+            "right": keys[pygame.K_d] or keys[pygame.K_RIGHT],
             "down": keys[pygame.K_s] or keys[pygame.K_DOWN],
-            "left": keys[pygame.K_a] or keys[pygame.K_LEFT],
-            "right": keys[pygame.K_d] or keys[pygame.K_RIGHT]
+            "left": keys[pygame.K_a] or keys[pygame.K_LEFT]
         }

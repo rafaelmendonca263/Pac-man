@@ -47,7 +47,7 @@ class Maze:
             self.pos: tuple[int, int] = pos
             self.has_pacgum: bool = has_pacgum
             self.has_super_pacgum: bool = has_super_pacgum
-            self.occupators: list[Entity] = []
+            self.occupators: list['Entity'] = []
 
         @property
         def is_pattern(self) -> bool:

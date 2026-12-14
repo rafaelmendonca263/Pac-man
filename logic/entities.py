@@ -1,16 +1,18 @@
 from abc import ABC
-from .maze_builder import Maze
 from .max_values import MAX_SPEED
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from .maze_builder import Maze
 
 class Entity(ABC):
     def __init__(
             self,
-            maze: Maze,
+            maze: 'Maze',
             position: tuple[int, int],
             speed: float = 2
         ) -> None:
-        self._maze: Maze = maze
+        self._maze: 'Maze' = maze
         self._pos: list[int, int] = position
         self._speed: float = speed
 
