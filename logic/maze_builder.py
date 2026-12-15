@@ -1,5 +1,5 @@
 from mazegenerator import MazeGenerator
-from entities import Entity
+from .entities import Entity
 
 
 class Maze:
