@@ -169,7 +169,7 @@ class Level:
 
     @property
     def maze(self) -> Maze:
-        return self._map
+        return self._maze
 
     @property
     def number(self) -> int:
@@ -197,7 +197,7 @@ class Level:
     ) -> str:
         clock = pygame.time.Clock()
         tile_size: int = renderer.tile_size
-        maze_matrix = self._map.grid
+        maze_matrix = self._maze.grid
 
         time_left: float = float(self._manager.config.lv_max_time)
         paused: bool = False
@@ -329,8 +329,8 @@ class Level:
                 elif self._manager.player_lives <= 0 or time_left <= 0.0:
                     overlay_state = "game_over"
 
-            if hasattr(renderer, "sync_map_centering"):
-                renderer.sync_map_centering(maze_matrix, surface=surface, include_hud=True)
+            if hasattr(renderer, "sync_maze_centering"):
+                renderer.sync_maze_centering(maze_matrix, surface=surface, include_hud=True)
 
             pacman_tuple: tuple[int, int, str, int] = (
                 int(pac_x),
@@ -430,8 +430,8 @@ class LevelManager:
                     hud_height=hud_h,
                     current_surface=surface,
                 )
-                if hasattr(renderer, "sync_map_centering"):
-                    renderer.sync_map_centering(
+                if hasattr(renderer, "sync_maze_centering"):
+                    renderer.sync_maze_centering(
                         level.maze.grid, surface=surface, include_hud=True
                     )
 
