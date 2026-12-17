@@ -1,12 +1,13 @@
+from typing import TYPE_CHECKING
+from abc import ABC, abstractmethod
+from enum import Enum
+from math import sqrt
 from .const_values import (
     EATEN_SPEED,
     GHOST_SPEED,
     FRIGHTNED_SPEED,
     PACMAN_SPEED
 )
-from typing import TYPE_CHECKING
-from abc import ABC, abstractmethod
-from enum import Enum
 
 if TYPE_CHECKING:
     from .maze_builder import Maze
@@ -122,8 +123,9 @@ class Ghost(ABC, Entity):
         return min(
             (pair for pair in current_cell.open_neighbours
             if pair[0].pos != self._last_tile),
-            key=lambda cell: abs(cell[0].pos[0] - self._target_tile[0]) +
-                            abs(cell[0].pos[1] - self._target_tile[1])
+            key=lambda cell: sqrt(
+                abs(cell[0].pos[0] - self._target_tile[0]) ** 2 +
+                abs(cell[0].pos[1] - self._target_tile[1])) ** 2
         )[0]
 
     @abstractmethod
