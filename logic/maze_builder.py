@@ -28,6 +28,7 @@ class Maze:
 
         def __init__(
                 self,
+                maze_grid: list[list['Maze.Cell']],
                 walls: int,
                 pos: tuple[int, int],
                 has_pacgum: bool = False,
@@ -43,11 +44,36 @@ class Maze:
                 has_super_pacgum: Whether the cell contains a super
                     pac-gum. Defaults to False.
             """
+            self.grid: list[list['Maze.Cell']] = maze_grid
             self.walls: int = walls
             self.pos: tuple[int, int] = pos
             self.has_pacgum: bool = has_pacgum
             self.has_super_pacgum: bool = has_super_pacgum
-            self.occupators: list[Entity] = []
+            self.occupators: list['Entity'] = []
+
+        @property
+        def closed_walls(self) -> list[str]:
+            directions = ['up', 'right', 'down', 'left']
+
+            return [
+                direction
+                for bit, direction in enumerate(directions)
+                if self.walls & (1 << bit)
+            ]
+
+        @property
+        def open_neighbours(self) -> list[tuple['Maze.Cell', str]]:
+            x, y = self.pos
+            directions: dict[str, tuple[int, int]] = {
+                'up': (0,-1),
+                'right': (1,0),
+                'down': (0,1),
+                'left': (-1,0)
+            }
+
+            return [(self.grid[y+dy][x+dx], d)
+                    for d, (dx, dy) in directions.items()
+                    if d not in self.closed_walls]
 
         @property
         def is_pattern(self) -> bool:
