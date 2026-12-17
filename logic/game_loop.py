@@ -4,11 +4,8 @@ import pygame
 
 import graphics.pygame_to_MLX as mlx
 from graphics.pygame_to_MLX import adapt_window_to_level
-<<<<<<< HEAD
-=======
 from .maze_builder import Maze
 from .entities import Blinky, Pinky, Inky, Clyde, Ghost
->>>>>>> 3db8eab (solved execution exceptions)
 from parser import Config
 
 from .event_handler import EventHandler
@@ -171,13 +168,10 @@ class Level:
         return self._maze
 
     @property
-<<<<<<< HEAD
-=======
     def maze(self) -> Maze:
         return self._map
 
     @property
->>>>>>> 3db8eab (solved execution exceptions)
     def number(self) -> int:
         return self._number
 
@@ -203,11 +197,7 @@ class Level:
     ) -> str:
         clock = pygame.time.Clock()
         tile_size: int = renderer.tile_size
-<<<<<<< HEAD
-        maze_matrix = self._maze.grid
-=======
         maze_matrix = self._map.grid
->>>>>>> 3db8eab (solved execution exceptions)
 
         time_left: float = float(self._manager.config.lv_max_time)
         paused: bool = False
@@ -339,13 +329,8 @@ class Level:
                 elif self._manager.player_lives <= 0 or time_left <= 0.0:
                     overlay_state = "game_over"
 
-<<<<<<< HEAD
-            if hasattr(renderer, "sync_maze_centering"):
-                renderer.sync_maze_centering(maze_matrix, surface=surface, include_hud=True)
-=======
             if hasattr(renderer, "sync_map_centering"):
                 renderer.sync_map_centering(maze_matrix, surface=surface, include_hud=True)
->>>>>>> 3db8eab (solved execution exceptions)
 
             pacman_tuple: tuple[int, int, str, int] = (
                 int(pac_x),

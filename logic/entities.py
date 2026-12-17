@@ -1,17 +1,19 @@
-from abc import ABC
 from typing import TYPE_CHECKING
-
-from .max_values import MAX_SPEED
+from abc import ABC, abstractmethod
+from enum import Enum
+from math import sqrt
+from .const_values import (
+    EATEN_SPEED,
+    GHOST_SPEED,
+    FRIGHTNED_SPEED,
+    PACMAN_SPEED
+)
 
 if TYPE_CHECKING:
     from .maze_builder import Maze
 
 
-<<<<<<< HEAD
-class Entity(ABC):
-=======
 class Entity:
->>>>>>> 3db8eab (solved execution exceptions)
     def __init__(
         self,
         maze: "Maze",
@@ -27,13 +29,10 @@ class Entity:
         return (self._pos[0], self._pos[1])
 
     @property
-<<<<<<< HEAD
-=======
     def _cell(self) -> 'Maze.Cell':
         return self._maze.grid[self._pos[0]][self._pos[1]]
 
     @property
->>>>>>> 3db8eab (solved execution exceptions)
     def speed(self) -> float:
         return self._speed
 
@@ -74,13 +73,6 @@ class Entity:
 
 
 class Player(Entity):
-<<<<<<< HEAD
-    pass
-
-
-class Ghost(Entity):
-    pass
-=======
     def __init__(
         self,
         maze: 'Maze',
@@ -178,4 +170,3 @@ class Clyde(Ghost):
 
     def _set_target_tile(self, mode: str) -> None:
         pass
->>>>>>> 3db8eab (solved execution exceptions)
