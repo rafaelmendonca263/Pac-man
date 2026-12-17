@@ -1,4 +1,4 @@
-NAME		= pac-man.py
+NAME		= main.py
 CONFIG		= config.json
 UV			= uv
 PYTHON		= $(UV) run python3

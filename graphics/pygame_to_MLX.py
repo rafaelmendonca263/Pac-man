@@ -77,3 +77,18 @@ def mlx_loop_end() -> None:
     """Encerra o pygame e sai do programa."""
     pygame.quit()
     sys.exit()
+
+def adapt_window_to_level(
+    cols: int = 0,
+    rows: int = 0,
+    tile_size: int = 32,
+    hud_height: int = 58,
+    current_surface: pygame.Surface | None = None,
+) -> pygame.Surface | None:
+    """Compatibilidade com logic/game_loop.py mantendo a janela atual."""
+    _ = (cols, rows, tile_size, hud_height)
+    if current_surface is not None:
+        return current_surface
+    if screen is not None:
+        return screen
+    return pygame.display.get_surface()
