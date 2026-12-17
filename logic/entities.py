@@ -12,9 +12,6 @@ from .const_values import (
 if TYPE_CHECKING:
     from .maze_builder import Maze
 
-if TYPE_CHECKING:
-    from .maze_builder import Maze
-
 
 class Entity:
     def __init__(
@@ -32,7 +29,7 @@ class Entity:
         return (self._pos[0], self._pos[1])
 
     @property
-    def _cell(self) -> Maze.Cell:
+    def _cell(self) -> 'Maze.Cell':
         return self._maze.grid[self._pos[0]][self._pos[1]]
 
     @property
@@ -71,7 +68,7 @@ class Entity:
 class Player(Entity):
     def __init__(
         self,
-        maze: Maze,
+        maze: 'Maze',
         position: tuple[int, int],
     ) -> None:
         super().__init__(maze, position, PACMAN_SPEED)
@@ -86,7 +83,7 @@ class Ghost(ABC, Entity):
 
     def __init__(
             self,
-            maze: Maze,
+            maze: 'Maze',
             position: tuple[int, int],
         ) -> None:
             super().__init__(maze, position)
@@ -137,20 +134,32 @@ class Ghost(ABC, Entity):
 
 
 class Blinky(Ghost):
-    def __init__(self, maze):
-        super().__init__(maze, (self._maze.size[0], 0))
+    def __init__(self, maze: 'Maze'):
+        super().__init__(maze, (maze.size[0], 0))
+
+    def _set_target_tile(self, mode: str) -> None:
+        pass
 
 
 class Pinky(Ghost):
-    def __init__(self, maze):
+    def __init__(self, maze: 'Maze'):
         super().__init__(maze, (0, 0))
+
+    def _set_target_tile(self, mode: str) -> None:
+        pass
 
 
 class Inky(Ghost):
-    def __init__(self, maze):
-        super().__init__(maze, self._maze.size)
+    def __init__(self, maze: 'Maze'):
+        super().__init__(maze, maze.size)
+
+    def _set_target_tile(self, mode: str) -> None:
+        pass
 
 
 class Clyde(Ghost):
-    def __init__(self, maze):
-        super().__init__(maze, (0, self._maze.size[1]))
+    def __init__(self, maze: 'Maze'):
+        super().__init__(maze, (0, maze.size[1]))
+
+    def _set_target_tile(self, mode: str) -> None:
+        pass

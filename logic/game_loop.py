@@ -1,3 +1,9 @@
+from typing import Any
+
+import pygame
+
+import graphics.pygame_to_MLX as mlx
+from graphics.pygame_to_MLX import adapt_window_to_level
 from .maze_builder import Maze
 from .entities import Blinky, Pinky, Inky, Clyde, Ghost
 from parser import Config
@@ -166,10 +172,199 @@ class Level:
     def _init_level(self) -> None:
         pass
 
-    def run(self) -> None:
-        self._init_level()
-        # To do: build level loop
-        pass
+    @property
+    def maze(self) -> Maze:
+        return self._map
+
+    @property
+    def number(self) -> int:
+        return self._number
+
+    @property
+    def manager(self) -> "LevelManager":
+        return self._manager
+
+    def _item_points(self, item_name: str) -> int:
+        cfg = self._manager.config
+        if item_name == "strawberry":
+            return getattr(cfg, "pp_pacgum", cfg.pacgum)
+        if item_name == "apple":
+            return getattr(cfg, "pp_super_pacgum", cfg.pacgum)
+        return cfg.pacgum
+
+    def run(
+        self,
+        surface: pygame.Surface,
+        renderer: Any,
+        hud: Any,
+        event_handler: EventHandler,
+        fps: int = 60,
+    ) -> str:
+        clock = pygame.time.Clock()
+        tile_size: int = renderer.tile_size
+        maze_matrix = self._map.grid
+
+        time_left: float = float(self._manager.config.lv_max_time)
+        paused: bool = False
+        overlay_state: str | None = None
+
+        spawn_x, spawn_y = _find_spawn_pixel(maze_matrix, tile_size)
+        pac_x: float = spawn_x
+        pac_y: float = spawn_y
+        pac_dir: str = "right"
+        pac_frame: int = 0
+        anim_timer: float = 0.0
+        speed: float = float(tile_size * 5)
+
+        items: list[tuple[str, int, int]] = _build_initial_items(
+            maze_matrix, tile_size, spawn_x, spawn_y
+        )
+        ghosts: list[tuple[str, int, int]] = []
+
+        while True:
+            mlx_clock = getattr(mlx, "_clock", None)
+            if mlx_clock is not None:
+                raw_dt = mlx_clock.get_time() / 1000.0
+                dt = raw_dt if raw_dt > 0 else (1.0 / max(1, fps))
+            else:
+                dt = clock.tick(fps) / 1000.0
+
+            dt = min(dt, 0.05)
+
+            events = event_handler.poll_events()
+            event_handler.handle_global_events(events)
+
+            for event in events:
+                if event.type == pygame.QUIT:
+                    return "quit"
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_p and overlay_state in (None, "paused"):
+                        paused = not paused
+                        overlay_state = "paused" if paused else None
+                    elif event.key == pygame.K_r and overlay_state in ("victory", "game_over"):
+                        return "restart"
+                    elif overlay_state == "victory" and event.key in (
+                        pygame.K_RETURN,
+                        pygame.K_SPACE,
+                    ):
+                        return "victory"
+
+            keybinds = event_handler.handle_keybinds()
+
+            if not paused and overlay_state is None:
+                time_left = max(0.0, time_left - dt)
+
+                desired_dir: str | None = None
+                if keybinds.get("up"):
+                    desired_dir = "up"
+                elif keybinds.get("down"):
+                    desired_dir = "down"
+                elif keybinds.get("left"):
+                    desired_dir = "left"
+                elif keybinds.get("right"):
+                    desired_dir = "right"
+
+                step = speed * dt
+                vectors = {
+                    "up": (0.0, -step),
+                    "down": (0.0, step),
+                    "left": (-step, 0.0),
+                    "right": (step, 0.0),
+                }
+
+                moved = False
+                if desired_dir is not None:
+                    dx, dy = vectors[desired_dir]
+                    test_x = (
+                        _align_to_lane(pac_x, tile_size)
+                        if desired_dir in ("up", "down")
+                        else pac_x
+                    )
+                    test_y = (
+                        _align_to_lane(pac_y, tile_size)
+                        if desired_dir in ("left", "right")
+                        else pac_y
+                    )
+                    if _can_move_step(maze_matrix, test_x, test_y, dx, dy, tile_size):
+                        pac_x = test_x + dx
+                        pac_y = test_y + dy
+                        pac_dir = desired_dir
+                        moved = True
+
+                if not moved and pac_dir in vectors:
+                    dx, dy = vectors[pac_dir]
+                    if _can_move_step(maze_matrix, pac_x, pac_y, dx, dy, tile_size):
+                        pac_x += dx
+                        pac_y += dy
+                        moved = True
+
+                if moved:
+                    anim_timer += dt
+                    if anim_timer >= 0.12:
+                        anim_timer = 0.0
+                        pac_frame = (pac_frame + 1) % 3
+                else:
+                    pac_frame = 0
+
+                pac_cx = pac_x + tile_size * 0.5
+                pac_cy = pac_y + tile_size * 0.5
+                pickup_radius = tile_size * 0.45
+                remaining_items: list[tuple[str, int, int]] = []
+
+                for item_name, ix, iy in items:
+                    item_cx = ix + tile_size * 0.5
+                    item_cy = iy + tile_size * 0.5
+                    dist_sq = (pac_cx - item_cx) ** 2 + (pac_cy - item_cy) ** 2
+                    if dist_sq <= pickup_radius ** 2:
+                        self._manager.add_points(self._item_points(item_name))
+                    else:
+                        remaining_items.append((item_name, ix, iy))
+
+                items = remaining_items
+
+                for _, gx, gy in ghosts:
+                    if _rects_collide(pac_x, pac_y, gx, gy, tile_size):
+                        self._manager.lose_life()
+                        pac_x, pac_y = spawn_x, spawn_y
+                        pac_dir = "right"
+                        break
+
+                if len(items) == 0:
+                    overlay_state = "victory"
+                elif self._manager.player_lives <= 0 or time_left <= 0.0:
+                    overlay_state = "game_over"
+
+            if hasattr(renderer, "sync_map_centering"):
+                renderer.sync_map_centering(maze_matrix, surface=surface, include_hud=True)
+
+            pacman_tuple: tuple[int, int, str, int] = (
+                int(pac_x),
+                int(pac_y),
+                pac_dir,
+                pac_frame,
+            )
+
+            hud_state = {
+                "score": self._manager.player_points,
+                "highscore": getattr(self._manager, "highscore", 0),
+                "lives": self._manager.player_lives,
+                "level_num": self._number + 1,
+                "total_levels": len(self._manager.levels),
+                "time_left": time_left,
+            }
+
+            mlx.mlx_clear_window()
+            renderer.render_frame(
+                surface=surface,
+                hud=hud,
+                maze_matrix=maze_matrix,
+                items=items,
+                ghosts=ghosts,
+                pacman=pacman_tuple,
+                hud_state=hud_state,
+                overlay_state=overlay_state,
+            )
+            mlx.mlx_sync(fps)
 
 
 class LevelManager:
@@ -240,8 +435,8 @@ class LevelManager:
                     hud_height=hud_h,
                     current_surface=surface,
                 )
-                if hasattr(renderer, "sync_maze_centering"):
-                    renderer.sync_maze_centering(
+                if hasattr(renderer, "sync_map_centering"):
+                    renderer.sync_map_centering(
                         level.maze.grid, surface=surface, include_hud=True
                     )
 
