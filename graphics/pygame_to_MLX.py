@@ -22,10 +22,12 @@ def mlx_init() -> None:
     pygame.init()
     _clock = pygame.time.Clock()
 
-def mlx_new_window(width: int, height: int, title: str):
-    """Cria a janela do jogo."""
+def mlx_new_window(width: int, height: int, title: str, fullscreen: bool = True):
+    """Cria a janela do jogo (em fullscreen por defeito)."""
     global screen
-    screen = pygame.display.set_mode((width, height))
+    flags = pygame.FULLSCREEN if fullscreen else 0
+    size = (0, 0) if fullscreen else (width, height)
+    screen = pygame.display.set_mode(size, flags)
     pygame.display.set_caption(title)
 
 def mlx_key_hook(func) -> None:

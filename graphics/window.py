@@ -1,25 +1,24 @@
-"""Module responsible for window management and the main graphic loop.
-
-Handles window creation, frame rate control, and event listening.
-"""
+"""Módulo responsável pela gestão da janela principal em fullscreen e centragem de níveis."""
 
 import sys
-from typing import Optional
+from typing import Optional, Sequence, Tuple
 import pygame
 
+import graphics.pygame_to_MLX as mlx
 from graphics.pygame_to_MLX import (
     mlx_init,
     mlx_new_window,
     mlx_key_hook,
     mlx_loop_end,
 )
+from rendering.layout import compute_window_size
 
 
 class GameWindow:
-    """Class representing the main game window and its rendering loop."""
+    """Representa a janela fullscreen do jogo e calcula offsets para labirintos variados."""
 
-    def __init__(self, width: int, height: int, title: str) -> None:
-        """Initialize the game window parameters."""
+    def __init__(self, width: int, height: int, title: str = "Pac-Man") -> None:
+        """Inicializa os parâmetros da janela."""
         self.width: int = width
         self.height: int = height
         self.title: str = title
@@ -27,36 +26,87 @@ class GameWindow:
         self.clock: pygame.time.Clock = pygame.time.Clock()
         self.running: bool = True
 
-    def setup(self) -> None:
-        """Set up the MLX environment and create the window."""
+    @classmethod
+    def from_levels(
+        cls,
+        levels: Sequence[Tuple[int, int]],
+        tile_size: int = 32,
+        hud_height: int = 58,
+        title: str = "Pac-Man",
+    ) -> "GameWindow":
+        """Cria uma instância com dimensões base no maior nível configurado."""
+        if levels:
+            max_cols = max(cols for cols, _ in levels)
+            max_rows = max(rows for _, rows in levels)
+        else:
+            max_cols, max_rows = (14, 14)
+
+        win_width, win_height = compute_window_size(
+            cols=max_cols,
+            rows=max_rows,
+            tile_size=tile_size,
+            hud_height=hud_height,
+        )
+        return cls(width=win_width, height=win_height, title=title)
+
+    def setup(self, fullscreen: bool = True) -> Optional[pygame.Surface]:
+        """Inicializa a ponte MLX e cria a janela em fullscreen uma única vez."""
         mlx_init()
-        self.screen = mlx_new_window(self.width, self.height, self.title)
+        mlx_new_window(self.width, self.height, self.title, fullscreen=fullscreen)
+        self.screen = mlx.screen
+        if self.screen is not None:
+            self.width = self.screen.get_width()
+            self.height = self.screen.get_height()
+        return self.screen
+
+    def get_level_offset(
+        self,
+        cols: int,
+        rows: int,
+        tile_size: int = 32,
+        hud_height: int = 58,
+    ) -> Tuple[int, int]:
+        """Calcula o offset (x, y) para centrar um nível na janela fullscreen."""
+        win_w = self.screen.get_width() if self.screen is not None else self.width
+        win_h = self.screen.get_height() if self.screen is not None else self.height
+
+        maze_width = cols * tile_size
+        maze_height = rows * tile_size
+        playable_height = max(0, win_h - hud_height)
+
+        offset_x = max(0, (win_w - maze_width) // 2)
+        offset_y = hud_height + max(0, (playable_height - maze_height) // 2)
+        return offset_x, offset_y
+
+    def adapt_to_level(
+        self,
+        cols: int,
+        rows: int,
+        tile_size: int = 32,
+        hud_height: int = 58,
+    ) -> Optional[pygame.Surface]:
+        """Mantém a janela fullscreen sem recriar o display entre níveis."""
+        _ = (cols, rows, tile_size, hud_height)
+        if self.screen is None:
+            self.screen = mlx.screen
+        return self.screen
 
     def handle_input(self, key_code: int) -> None:
-        """Handle keyboard input events received via hook.
-
-        Args:
-            key_code: The key code of the pressed key.
-        """
+        """Trata eventos de teclado recebidos via hook."""
         if key_code == pygame.K_ESCAPE:
             self.running = False
 
     def run(self) -> None:
-        """Start the main game loop."""
+        """Executa um loop standalone da janela, caso seja usado isoladamente."""
         self.setup()
 
         while self.running:
-            # 1. Tratar eventos de teclado e fecho de janela
             mlx_key_hook(self.handle_input)
 
-            # 2. Limpar o ecrã (pintar de preto por defeito)
             if self.screen is not None:
                 self.screen.fill((0, 0, 0))
 
-            # 3. Atualizar a exibição no ecrã
             pygame.display.flip()
-
-            # 4. Controlar os fotogramas por segundo (ex: 60 FPS)
             self.clock.tick(60)
 
         mlx_loop_end()
