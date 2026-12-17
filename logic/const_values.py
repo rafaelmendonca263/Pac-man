@@ -1,0 +1,4 @@
+PACMAN_SPEED: float = 8
+GHOST_SPEED: float = 7.5
+FRIGHTNED_SPEED: float = 5
+EATEN_SPEED: float = 20

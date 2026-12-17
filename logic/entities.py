@@ -1,51 +1,53 @@
-from .max_values import MAX_SPEED
+from .const_values import (
+    EATEN_SPEED,
+    GHOST_SPEED,
+    FRIGHTNED_SPEED,
+    PACMAN_SPEED
+)
 from typing import TYPE_CHECKING
 from abc import ABC, abstractmethod
-from math import sqrt
+from enum import Enum
 
 if TYPE_CHECKING:
     from .maze_builder import Maze
+
 
 class Entity:
     def __init__(
         self,
         maze: 'Maze',
-        position: tuple[int, int],
-        speed: float
+        position: tuple[int, int]
     ) -> None:
         self._maze: 'Maze' = maze
         self._starting_pos = position
         self._pos: list[int, int] = list(self._starting_pos)
-        self._speed: float = speed
+        self._speed: float
 
     @property
     def position(self) -> tuple[int, int]:
         return self._pos
 
     @property
+    def _cell(self) -> Maze.Cell:
+        return self._maze.grid[self._pos[0]][self._pos[1]]
+
+    @property
     def speed(self) -> float:
         return self._speed
 
-    @speed.setter
-    def speed(self, value: float) -> None:
-        if not 0 < value < MAX_SPEED:
-            raise ValueError(f'Entity speed must be > 0 and < {MAX_SPEED}')
-
-        self._speed = value
-
     def move(self, direction: str) -> bool:
-        try:
-            match direction:
-                case 'up':
-                    self._move_up()
-                case 'right':
-                    self._move_right()
-                case 'down':
-                    self._move_down()
-                case 'left':
-                    self._move_left()
-        except:
+        if direction not in [d[1] for d in self._cell.open_neighbours]:
             return False
+
+        match direction:
+            case 'up':
+                self._move_up()
+            case 'right':
+                self._move_right()
+            case 'down':
+                self._move_down()
+            case 'left':
+                self._move_left()
 
         return True
 
@@ -68,18 +70,35 @@ class Player(Entity):
         maze: Maze,
         position: tuple[int, int],
     ) -> None:
-        super().__init__(maze, position, 2)
+        super().__init__(maze, position, PACMAN_SPEED)
 
 
 class Ghost(ABC, Entity):
+    class Modes(Enum):
+        CHASE: str = 'chase'
+        SCATTER: str = 'scatter'
+        FRIGHTENED: str = 'frightened'
+        EATEN: str = 'eaten'
+
     def __init__(
             self,
             maze: Maze,
             position: tuple[int, int],
         ) -> None:
-            super().__init__(maze, position, 3)
+            super().__init__(maze, position)
             self._target_tile: tuple[int, int]
             self._last_tile: tuple[int, int] = [-1, -1]
+            self._mode: Ghost.Modes = Ghost.Modes.SCATTER
+
+    @property
+    def speed(self) -> float:
+        match self._mode:
+            case Ghost.Modes.SCATTER | Ghost.Modes.CHASE:
+                return GHOST_SPEED
+            case Ghost.Modes.FRIGHTENED:
+                return FRIGHTNED_SPEED
+            case Ghost.Modes.EATEN:
+                return EATEN_SPEED
 
     def move(self, direction) -> bool:
         temp: tuple[int, int] = self.position
