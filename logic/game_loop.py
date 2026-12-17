@@ -329,8 +329,8 @@ class Level:
                 elif self._manager.player_lives <= 0 or time_left <= 0.0:
                     overlay_state = "game_over"
 
-            if hasattr(renderer, "sync_maze_centering"):
-                renderer.sync_maze_centering(maze_matrix, surface=surface, include_hud=True)
+            if hasattr(renderer, "sync_map_centering"):
+                renderer.sync_map_centering(maze_matrix, surface=surface, include_hud=True)
 
             pacman_tuple: tuple[int, int, str, int] = (
                 int(pac_x),
@@ -430,8 +430,8 @@ class LevelManager:
                     hud_height=hud_h,
                     current_surface=surface,
                 )
-                if hasattr(renderer, "sync_maze_centering"):
-                    renderer.sync_maze_centering(
+                if hasattr(renderer, "sync_map_centering"):
+                    renderer.sync_map_centering(
                         level.maze.grid, surface=surface, include_hud=True
                     )
 
