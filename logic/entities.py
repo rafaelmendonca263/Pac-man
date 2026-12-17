@@ -1,22 +1,26 @@
 from abc import ABC
-from .maze_builder import Maze
+from typing import TYPE_CHECKING
+
 from .max_values import MAX_SPEED
+
+if TYPE_CHECKING:
+    from .maze_builder import Maze
 
 
 class Entity(ABC):
     def __init__(
-            self,
-            maze: Maze,
-            position: tuple[int, int],
-            speed: float = 2
-        ) -> None:
-        self._maze: Maze = maze
-        self._pos: list[int, int] = position
+        self,
+        maze: "Maze",
+        position: tuple[int, int],
+        speed: float = 2,
+    ) -> None:
+        self._maze: "Maze" = maze
+        self._pos: list[int] = list(position)
         self._speed: float = speed
 
     @property
     def position(self) -> tuple[int, int]:
-        return self._pos
+        return (self._pos[0], self._pos[1])
 
     @property
     def speed(self) -> float:
@@ -25,23 +29,23 @@ class Entity(ABC):
     @speed.setter
     def speed(self, value: float) -> None:
         if not 0 < value < MAX_SPEED:
-            raise ValueError(f'Entity speed must be > 0 and < {MAX_SPEED}')
+            raise ValueError(f"Entity speed must be > 0 and < {MAX_SPEED}")
 
         self._speed = value
 
     def move(self, direction: str) -> bool:
         try:
             match direction:
-                case 'up':
+                case "up":
                     self._move_up()
-                case 'right':
+                case "right":
                     self._move_right()
-                case 'down':
+                case "down":
                     self._move_down()
-                case 'left':
+                case "left":
                     self._move_left()
-        except:
-            pass
+        except Exception:
+            return False
 
         return True
 
