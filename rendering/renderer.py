@@ -105,7 +105,6 @@ class GameRenderer:
         t = max(2, min(self.wall_thickness, self.tile_size // 2))
         s = self.tile_size
 
-        # Convenção de bits: 1=Norte/Cima, 2=Direita, 4=Baixo, 8=Esquerda
         if wall_value & 1:
             pygame.draw.rect(target, self.wall_color, (x, y, s, t))
         if wall_value & 2:
@@ -253,220 +252,177 @@ class GameRenderer:
             target, color, rect, border_radius=max(4, self.tile_size // 4)
         )
 
-    def _free_cells(
-        self, maze_matrix: Any, pac_x: int, pac_y: int
-    ) -> List[Tuple[int, int]]:
-        """Devolve coordenadas em píxeis de células livres do labirinto."""
-        if not maze_matrix:
-            return []
+    def _entity_xy_pixels(
+        self, raw: Any, maze_matrix: Any = None
+    ) -> Tuple[int, int]:
+        """Converte uma entidade com position=(row, col) ou x/y para (px, py)."""
+        pos = getattr(raw, "position", None)
+        if isinstance(pos, (tuple, list)) and len(pos) >= 2:
+            row_val, col_val = pos[0], pos[1]
+        else:
+            row_val = getattr(raw, "row", getattr(raw, "y", 0))
+            col_val = getattr(raw, "col", getattr(raw, "x", 0))
 
-        pac_col = pac_x // max(1, self.tile_size)
-        pac_row = pac_y // max(1, self.tile_size)
-        cells: List[Tuple[int, int]] = []
+        r = int(row_val or 0)
+        c = int(col_val or 0)
 
-        for r_idx, row in enumerate(maze_matrix):
-            for c_idx, cell in enumerate(row):
-                if c_idx == pac_col and r_idx == pac_row:
-                    continue
-                val = getattr(cell, "walls", cell)
-                if isinstance(val, int) and val < 15:
-                    cells.append((c_idx * self.tile_size, r_idx * self.tile_size))
-        return cells
+        rows = len(maze_matrix) if maze_matrix else 0
+        cols = len(maze_matrix[0]) if rows > 0 else 0
+        if rows > 0 and cols > 0 and r < rows and c < cols:
+            return c * self.tile_size, r * self.tile_size
+        return c, r
 
-    def _fallback_pacman(
-        self, maze_matrix: Any, pacman: Tuple[int, int, str, int]
-    ) -> Tuple[int, int, str, int]:
-        """Garante uma posição válida no Pac-Man se vier em (0, 0) numa célula fechada."""
-        pac_x, pac_y, pac_dir, pac_frame = pacman
-        if not maze_matrix or (pac_x != 0 or pac_y != 0):
-            return pacman
+    def _normalize_pacman(
+        self, raw: Any, maze_matrix: Any = None
+    ) -> Optional[Tuple[int, int, str, int]]:
+        """Normaliza o Pac-Man para (px, py, direction, frame)."""
+        if raw is None:
+            return None
+        if isinstance(raw, (tuple, list)) and len(raw) >= 2:
+            px = int(raw[0])
+            py = int(raw[1])
+            direction = str(raw[2]) if len(raw) > 2 and raw[2] else "right"
+            frame = int(raw[3]) if len(raw) > 3 and raw[3] is not None else 0
+            return px, py, direction, frame
 
-        first_cell = maze_matrix[0][0] if maze_matrix and maze_matrix[0] else None
-        val = getattr(first_cell, "walls", first_cell)
-        if isinstance(val, int) and val < 15:
-            return pacman
+        px, py = self._entity_xy_pixels(raw, maze_matrix)
+        direction = (
+            getattr(raw, "direction", getattr(raw, "dir", "right")) or "right"
+        )
+        frame = getattr(raw, "frame", 0)
+        return px, py, str(direction), int(frame or 0)
 
-        for r_idx, row in enumerate(maze_matrix):
-            for c_idx, cell in enumerate(row):
-                c_val = getattr(cell, "walls", cell)
-                if isinstance(c_val, int) and c_val < 15:
-                    return (
-                        c_idx * self.tile_size,
-                        r_idx * self.tile_size,
-                        pac_dir,
-                        pac_frame,
-                    )
-        return pacman
-
-    def _fallback_ghosts(
-        self, maze_matrix: Any, pac_x: int, pac_y: int
+    def _normalize_ghosts(
+        self, raw_ghosts: Any, maze_matrix: Any = None
     ) -> List[Tuple[str, int, int]]:
-        """Gera posições de teste para fantasmas em células livres quando ghosts vier vazio."""
-        candidates = list(reversed(self._free_cells(maze_matrix, pac_x, pac_y)))
-        if not candidates:
-            return []
-
-        names = ["blinky", "pinky", "inky", "clyde"]
-        step = max(1, len(candidates) // len(names))
+        """Normaliza a coleção de fantasmas para [(name, px, py), ...]."""
         result: List[Tuple[str, int, int]] = []
-        for idx, name in enumerate(names):
-            px, py = candidates[min(idx * step, len(candidates) - 1)]
-            result.append((name, px, py))
+        if not raw_ghosts:
+            return result
+
+        iterable = (
+            raw_ghosts.values()
+            if isinstance(raw_ghosts, dict)
+            else raw_ghosts
+        )
+        for ghost in iterable:
+            if ghost is None:
+                continue
+            if isinstance(ghost, (tuple, list)) and len(ghost) >= 3:
+                result.append((str(ghost[0]), int(ghost[1]), int(ghost[2])))
+                continue
+
+            mode = getattr(ghost, "_mode", None)
+            mode_val = getattr(mode, "value", mode)
+            if mode_val == "frightened":
+                name = "scared"
+            else:
+                name = (
+                    getattr(ghost, "name", None)
+                    or type(ghost).__name__.lower()
+                )
+
+            px, py = self._entity_xy_pixels(ghost, maze_matrix)
+            result.append((str(name), px, py))
         return result
 
-    def _fallback_items(
-        self,
-        maze_matrix: Any,
-        existing_items: List[Tuple[str, int, int]],
-        pac_x: int,
-        pac_y: int,
+    def _normalize_items(
+        self, raw_items: Any, maze_matrix: Any = None
     ) -> List[Tuple[str, int, int]]:
-        """Preenche bolinhas e berries de teste quando items vier vazio ou sem berries."""
-        if not maze_matrix:
-            return existing_items
+        """Normaliza os itens para [(name, px, py), ...]."""
+        result: List[Tuple[str, int, int]] = []
+        if not raw_items:
+            return result
 
-        updated = list(existing_items)
-        occupied = {(px, py) for _, px, py in updated}
-        free = [
-            (px, py)
-            for px, py in self._free_cells(maze_matrix, pac_x, pac_y)
-            if (px, py) not in occupied
-        ]
-
-        if not updated:
-            for px, py in free:
-                updated.append(("dot", px, py))
-                occupied.add((px, py))
-
-        has_berry = any(
-            (name or "").lower() in ("strawberry", "apple", "cherry", "berry")
-            or "berry" in (name or "").lower()
-            or "straw" in (name or "").lower()
-            for name, _, _ in updated
+        iterable = (
+            raw_items.values() if isinstance(raw_items, dict) else raw_items
         )
-        if not has_berry and free:
-            berry_names = ["strawberry", "apple"]
-            step = max(1, len(free) // len(berry_names))
-            for idx, b_name in enumerate(berry_names):
-                bx, by = free[min(idx * step, len(free) - 1)]
-                updated.append((b_name, bx, by))
+        for item in iterable:
+            if item is None:
+                continue
+            if isinstance(item, (tuple, list)) and len(item) >= 3:
+                result.append((str(item[0]), int(item[1]), int(item[2])))
+                continue
 
-        return updated
+            name = (
+                getattr(
+                    item,
+                    "name",
+                    getattr(item, "kind", getattr(item, "item_type", "dot")),
+                )
+                or "dot"
+            )
+            px, py = self._entity_xy_pixels(item, maze_matrix)
+            result.append((str(name), px, py))
+        return result
 
-    def _draw_overlay(self, target: Any, overlay_state: str) -> None:
-        """Desenha a caixa de estado (victory, game_over, paused) no ecrã."""
-        if target is None or not isinstance(target, pygame.Surface):
-            return
-
-        if not pygame.font.get_init():
-            pygame.font.init()
-
-        font = pygame.font.SysFont(None, 36)
-        if overlay_state == "victory":
-            msg = "NIVEL COMPLETO - ENTER / ESPACO"
-            color = (80, 255, 120)
-        elif overlay_state == "game_over":
-            msg = "GAME OVER - R PARA REINICIAR"
-            color = (255, 80, 80)
-        elif overlay_state == "paused":
-            msg = "PAUSA - P PARA CONTINUAR"
-            color = (255, 220, 80)
-        else:
-            return
-
-        text_surf = font.render(msg, True, color)
-        rect = text_surf.get_rect(
-            center=(target.get_width() // 2, target.get_height() // 2)
-        )
-        box_rect = rect.inflate(28, 18)
-
-        pygame.draw.rect(target, (15, 15, 25), box_rect)
-        pygame.draw.rect(target, color, box_rect, width=2)
-        target.blit(text_surf, rect)
-
-    def render_frame(
+    def _extract_entities(
         self,
-        surface: Any = None,
-        hud: Any = None,
-        state: Optional[RenderState] = None,
-        offset_x: int = 0,
-        offset_y: Optional[int] = None,
-        *,
+        entities: Any,
         maze_matrix: Any = None,
-        items: Optional[List[Tuple[str, int, int]]] = None,
-        ghosts: Optional[List[Tuple[str, int, int]]] = None,
-        pacman: Optional[Tuple[int, int, str, int]] = None,
-        hud_state: Optional[Dict[str, Any]] = None,
-        overlay_state: Optional[str] = None,
-        debug_maze: bool = False,
-    ) -> None:
-        """Desenha um frame completo compatível com RenderState ou argumentos diretos."""
-        target_surface = (
-            surface if surface is not None else pygame.display.get_surface()
+    ) -> Tuple[
+        Optional[Tuple[int, int, str, int]],
+        List[Tuple[str, int, int]],
+        List[Tuple[str, int, int]],
+    ]:
+        """Extrai pacman, ghosts e items de um dict ou objeto sem usar fallback."""
+        if entities is None:
+            return None, [], []
+
+        if isinstance(entities, dict):
+            raw_pacman = entities.get("pacman")
+            raw_ghosts = entities.get("ghosts") or []
+            raw_items = entities.get("items") or []
+        else:
+            raw_pacman = getattr(entities, "pacman", None)
+            raw_ghosts = getattr(entities, "ghosts", None) or []
+            raw_items = getattr(entities, "items", None) or []
+
+        pacman = (
+            self._normalize_pacman(raw_pacman, maze_matrix)
+            if raw_pacman is not None
+            else None
+        )
+        ghosts = self._normalize_ghosts(raw_ghosts, maze_matrix)
+        items = self._normalize_items(raw_items, maze_matrix)
+        return pacman, ghosts, items
+
+    def _compute_offsets(
+        self, maze_matrix: Any, target_surface: Any
+    ) -> Tuple[int, int]:
+        """Calcula offsets de centragem do labirinto dentro da janela."""
+        rows = len(maze_matrix)
+        cols = len(maze_matrix[0]) if rows > 0 else 0
+        maze_w = cols * self.tile_size
+        maze_h = rows * self.tile_size
+        win_w, win_h = target_surface.get_size()
+
+        offset_x = (win_w - maze_w) // 2 if win_w > maze_w else 0
+        usable_h = max(0, win_h - self.hud_height)
+        offset_y = (
+            self.hud_height + (usable_h - maze_h) // 2
+            if usable_h > maze_h
+            else 0
+        )
+        return offset_x, offset_y
+
+    def render_frame(self, maze_matrix: Any, entities: Any = None) -> None:
+        """Desenha um frame completo a partir de maze_matrix e entities."""
+        target_surface = pygame.display.get_surface()
+        if target_surface is None or not maze_matrix:
+            return
+
+        pacman, ghosts, items = self._extract_entities(entities, maze_matrix)
+        offset_x, offset_y = self._compute_offsets(maze_matrix, target_surface)
+
+        self.draw_maze(
+            maze_matrix,
+            offset_x=offset_x,
+            offset_y=offset_y,
+            surface=target_surface,
         )
 
-        resolved_maze = state.maze_matrix if state is not None else maze_matrix
-        resolved_items = state.items if state is not None else (items or [])
-        resolved_ghosts = state.ghosts if state is not None else (ghosts or [])
-        resolved_pacman = (
-            state.pacman
-            if state is not None
-            else (pacman if pacman is not None else (0, 0, "right", 0))
-        )
-        resolved_hud_state = (
-            state.hud_state if state is not None else (hud_state or {})
-        )
-        resolved_overlay = (
-            state.overlay_state if state is not None else overlay_state
-        )
-        resolved_debug = (
-            state.debug_maze if state is not None else debug_maze
-        )
-
-        if resolved_maze is not None:
-            resolved_pacman = self._fallback_pacman(
-                resolved_maze, resolved_pacman
-            )
-
-        pac_x, pac_y, pac_dir, pac_frame = resolved_pacman
-
-        if not resolved_ghosts and resolved_maze is not None:
-            resolved_ghosts = self._fallback_ghosts(
-                resolved_maze, pac_x, pac_y
-            )
-
-        if resolved_maze is not None:
-            resolved_items = self._fallback_items(
-                resolved_maze, resolved_items, pac_x, pac_y
-            )
-
-        if (
-            offset_x == 0
-            and offset_y is None
-            and target_surface is not None
-            and resolved_maze
-        ):
-            rows = len(resolved_maze)
-            cols = len(resolved_maze[0]) if rows > 0 else 0
-            maze_w = cols * self.tile_size
-            maze_h = rows * self.tile_size
-            win_w, win_h = target_surface.get_size()
-            if win_w > maze_w:
-                offset_x = (win_w - maze_w) // 2
-            usable_h = max(0, win_h - self.hud_height)
-            if usable_h > maze_h:
-                offset_y = self.hud_height + (usable_h - maze_h) // 2
-
-        if resolved_maze is not None:
-            self.draw_maze(
-                resolved_maze,
-                offset_x=offset_x,
-                offset_y=offset_y,
-                debug=resolved_debug,
-                surface=target_surface,
-            )
-
-        for item_name, px, py in resolved_items:
+        for item_name, px, py in items:
             self.draw_item(
                 item_name,
                 px,
@@ -476,7 +432,7 @@ class GameRenderer:
                 surface=target_surface,
             )
 
-        for ghost_name, px, py in resolved_ghosts:
+        for ghost_name, px, py in ghosts:
             self.draw_ghost(
                 ghost_name,
                 px,
@@ -486,31 +442,13 @@ class GameRenderer:
                 surface=target_surface,
             )
 
-        self.draw_pacman(
-            pac_x,
-            pac_y,
-            direction=pac_dir,
-            frame=pac_frame,
-            offset_x=offset_x,
-            offset_y=offset_y,
-        )
-
-        if resolved_overlay:
-            self._draw_overlay(target_surface, resolved_overlay)
-
-        life_icon = (
-            self.pacman_frames["right"][0]
-            if self.pacman_frames.get("right")
-            else None
-        )
-        if hud is not None:
-            hud.draw(
-                surface=target_surface,
-                score=resolved_hud_state.get("score", 0),
-                highscore=resolved_hud_state.get("highscore", 0),
-                lives=resolved_hud_state.get("lives", 3),
-                level_num=resolved_hud_state.get("level_num", 1),
-                total_levels=resolved_hud_state.get("total_levels", 1),
-                time_left=resolved_hud_state.get("time_left", 0),
-                life_icon=life_icon,
+        if pacman is not None:
+            pac_x, pac_y, pac_dir, pac_frame = pacman
+            self.draw_pacman(
+                pac_x,
+                pac_y,
+                direction=pac_dir,
+                frame=pac_frame,
+                offset_x=offset_x,
+                offset_y=offset_y,
             )
