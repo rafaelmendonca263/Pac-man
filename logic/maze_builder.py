@@ -1,8 +1,5 @@
 from mazegenerator import MazeGenerator
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from .entities import Entity
+from entities import Entity
 
 
 class Maze:
@@ -121,6 +118,6 @@ class Maze:
         for y, row in enumerate(self.generator.maze):
             maze.append([])
             for x, cell in enumerate(row):
-                maze[y].append(Maze.Cell(maze, cell, (x, y)))
+                maze[y].append(Maze.Cell(cell, (x, y)))
 
         return maze
