@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pygame
 
+import graphics.pygame_to_MLX as mlx
 from graphics.pygame_to_MLX import (
     mlx_load_image_from_file,
     mlx_put_image_to_window,
@@ -407,7 +408,7 @@ class GameRenderer:
         return offset_x, offset_y
 
     def render_frame(self, maze_matrix: Any, entities: Any = None) -> None:
-        """Desenha um frame completo a partir de maze_matrix e entities."""
+        """Desenha o labirinto e entidades no surface ativo sem gerir clear/sync."""
         target_surface = pygame.display.get_surface()
         if target_surface is None or not maze_matrix:
             return
@@ -452,3 +453,18 @@ class GameRenderer:
                 offset_x=offset_x,
                 offset_y=offset_y,
             )
+
+    def render_frame_update(
+        self,
+        maze_matrix: Any,
+        entities: Any = None,
+        fps: int = 60,
+    ) -> None:
+        """Limpa a janela, desenha a cena completa e sincroniza o frame."""
+        target_surface = pygame.display.get_surface()
+        if target_surface is None or not maze_matrix:
+            return
+
+        mlx.mlx_clear_window()
+        self.render_frame(maze_matrix, entities)
+        mlx.mlx_sync(fps)
