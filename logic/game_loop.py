@@ -9,7 +9,6 @@ from .entities import Blinky, Pinky, Inky, Clyde, Ghost
 from parser import Config
 
 from .event_handler import EventHandler
-from .maze_builder import Maze
 
 NORTH = 1
 EAST = 2
@@ -152,6 +151,74 @@ def _build_initial_items(
     return items
 
 
+def _draw_hud(
+    surface: pygame.Surface,
+    renderer: Any,
+    hud: Any,
+    manager: "LevelManager",
+    level_num: int,
+    time_left: float,
+) -> None:
+    if hud is None or not isinstance(surface, pygame.Surface):
+        return
+    life_icon = (
+        renderer.pacman_frames["right"][0]
+        if getattr(renderer, "pacman_frames", {}).get("right")
+        else None
+    )
+    hud.draw(
+        surface=surface,
+        score=manager.player_points,
+        highscore=getattr(manager, "highscore", 0),
+        lives=manager.player_lives,
+        level_num=level_num,
+        total_levels=len(manager.levels),
+        time_left=time_left,
+        life_icon=life_icon,
+    )
+
+
+def _draw_status_card(
+    surface: pygame.Surface,
+    title: str,
+    subtitle: str,
+    accent: tuple[int, int, int],
+    hold_ms: int = 0,
+    fps: int = 30,
+) -> None:
+    if surface is None or not isinstance(surface, pygame.Surface):
+        return
+    if not pygame.font.get_init():
+        pygame.font.init()
+
+    w, h = surface.get_size()
+    dim = pygame.Surface((w, h), pygame.SRCALPHA)
+    dim.fill((8, 10, 22, 185))
+    surface.blit(dim, (0, 0))
+
+    title_font = pygame.font.SysFont(None, 46)
+    sub_font = pygame.font.SysFont(None, 26)
+    title_surf = title_font.render(title, True, accent)
+    sub_surf = sub_font.render(subtitle, True, (235, 240, 255))
+
+    box = pygame.Rect(
+        0,
+        0,
+        max(title_surf.get_width(), sub_surf.get_width()) + 64,
+        title_surf.get_height() + sub_surf.get_height() + 54,
+    )
+    box.center = (w // 2, h // 2)
+
+    pygame.draw.rect(surface, (18, 22, 38), box, border_radius=12)
+    pygame.draw.rect(surface, accent, box, width=3, border_radius=12)
+    surface.blit(title_surf, title_surf.get_rect(center=(w // 2, box.top + 36)))
+    surface.blit(sub_surf, sub_surf.get_rect(center=(w // 2, box.bottom - 26)))
+
+    if hold_ms > 0:
+        mlx.mlx_sync(fps)
+        pygame.time.delay(hold_ms)
+
+
 class Level:
     def __init__(
         self,
@@ -162,10 +229,6 @@ class Level:
         self._maze: Maze = maze
         self._number: int = lv_num
         self._manager: LevelManager = manager
-
-    @property
-    def maze(self) -> Maze:
-        return self._maze
 
     @property
     def maze(self) -> Maze:
@@ -339,26 +402,43 @@ class Level:
                 pac_frame,
             )
 
-            hud_state = {
-                "score": self._manager.player_points,
-                "highscore": getattr(self._manager, "highscore", 0),
-                "lives": self._manager.player_lives,
-                "level_num": self._number + 1,
-                "total_levels": len(self._manager.levels),
-                "time_left": time_left,
+            entities = {
+                "pacman": pacman_tuple,
+                "ghosts": ghosts,
+                "items": items,
             }
 
             mlx.mlx_clear_window()
-            renderer.render_frame(
+            renderer.render_frame(maze_matrix, entities)
+            _draw_hud(
                 surface=surface,
+                renderer=renderer,
                 hud=hud,
-                maze_matrix=maze_matrix,
-                items=items,
-                ghosts=ghosts,
-                pacman=pacman_tuple,
-                hud_state=hud_state,
-                overlay_state=overlay_state,
+                manager=self._manager,
+                level_num=self._number + 1,
+                time_left=time_left,
             )
+            if overlay_state == "victory":
+                _draw_status_card(
+                    surface,
+                    f"NÍVEL {self._number + 1} COMPLETO!",
+                    f"Pontos: {self._manager.player_points}  |  ENTER / ESPAÇO para avançar  |  R para repetir",
+                    (80, 255, 140),
+                )
+            elif overlay_state == "game_over":
+                _draw_status_card(
+                    surface,
+                    "GAME OVER",
+                    f"Pontos: {self._manager.player_points}  |  R para reiniciar",
+                    (255, 85, 85),
+                )
+            elif overlay_state == "paused":
+                _draw_status_card(
+                    surface,
+                    "PAUSA",
+                    "Carrega em P para continuar",
+                    (255, 220, 90),
+                )
             mlx.mlx_sync(fps)
 
 
@@ -418,7 +498,7 @@ class LevelManager:
         """Executa os níveis em sequência: avança na vitória, repete no 'R' e para no game over."""
         last_result = "victory"
 
-        for level in self._levels:
+        for level_idx, level in enumerate(self._levels):
             level_cols = len(level.maze.grid[0]) if level.maze.grid else 0
             level_rows = len(level.maze.grid) if level.maze.grid else 0
             if level_cols and level_rows and hasattr(renderer, "tile_size"):
@@ -451,9 +531,37 @@ class LevelManager:
                     continue
                 break
 
-            if last_result == "victory":
+            if result == "quit":
+                break
+
+            if result == "victory":
+                current_num = level_idx + 1
+                if current_num >= len(self._levels):
+                    _draw_status_card(
+                        surface,
+                        "TODOS OS NÍVEIS COMPLETOS!",
+                        f"Pontuação final: {self._points}  |  Vidas: {self._lives}",
+                        (90, 255, 160),
+                        hold_ms=1400,
+                    )
+                else:
+                    _draw_status_card(
+                        surface,
+                        f"A AVANÇAR PARA O NÍVEL {current_num + 1}",
+                        f"Pontos acumulados: {self._points}  |  Vidas: {self._lives}",
+                        (80, 220, 255),
+                        hold_ms=900,
+                    )
                 continue
-            if last_result in ("game_over", "quit"):
+
+            if result == "game_over":
+                _draw_status_card(
+                    surface,
+                    "FIM DE JOGO",
+                    f"Pontuação final: {self._points}",
+                    (255, 85, 85),
+                    hold_ms=1200,
+                )
                 break
 
         return last_result
