@@ -1,1 +1,0 @@
-MAX_SPEED: float = 5

@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 from abc import ABC, abstractmethod
 from enum import Enum
 from math import sqrt
+from colorama import Fore
 from .const_values import (
     EATEN_SPEED,
     GHOST_SPEED,
@@ -16,17 +17,20 @@ if TYPE_CHECKING:
 class Entity:
     def __init__(
         self,
-        maze: "Maze",
+        maze: 'Maze',
         position: tuple[int, int],
-        speed: float = 2,
+        color: str
     ) -> None:
-        self._maze: "Maze" = maze
-        self._pos: list[int] = list(position)
-        self._speed: float = speed
+        self._maze: 'Maze' = maze
+        self._starting_pos = position
+        self._pos: list[int, int] = list(self._starting_pos)
+        self._speed: float
+        self._color: str = color
+        self._cell.occupators.append(self)
 
     @property
     def position(self) -> tuple[int, int]:
-        return (self._pos[0], self._pos[1])
+        return self._pos
 
     @property
     def _cell(self) -> 'Maze.Cell':
@@ -36,40 +40,53 @@ class Entity:
     def speed(self) -> float:
         return self._speed
 
-    @speed.setter
-    def speed(self, value: float) -> None:
-        if not 0 < value < MAX_SPEED:
-            raise ValueError(f"Entity speed must be > 0 and < {MAX_SPEED}")
-
-        self._speed = value
+    @property
+    def color(self) -> str:
+        return self._color
 
     def move(self, direction: str) -> bool:
         try:
             match direction:
-                case "up":
+                case 'up':
                     self._move_up()
-                case "right":
+                case 'right':
                     self._move_right()
-                case "down":
+                case 'down':
                     self._move_down()
-                case "left":
+                case 'left':
                     self._move_left()
-        except Exception:
+        except:
             return False
 
         return True
 
     def _move_up(self) -> None:
+        if 'up' in self._cell.closed_walls:
+            raise RuntimeError('cannot move up')
+        self._cell.occupators.remove(self)
         self._pos[0] -= 1
+        self._cell.occupators.append(self)
 
     def _move_right(self) -> None:
+        if 'right' in self._cell.closed_walls:
+            raise RuntimeError('cannot move right')
+        self._cell.occupators.remove(self)
         self._pos[1] += 1
+        self._cell.occupators.append(self)
 
     def _move_down(self) -> None:
+        if 'down' in self._cell.closed_walls:
+            raise RuntimeError('cannot move down')
+        self._cell.occupators.remove(self)
         self._pos[0] += 1
+        self._cell.occupators.append(self)
 
     def _move_left(self) -> None:
+        if 'left' in self._cell.closed_walls:
+            raise RuntimeError('cannot move left')
+        self._cell.occupators.remove(self)
         self._pos[1] -= 1
+        self._cell.occupators.append(self)
 
 
 class Player(Entity):
@@ -78,7 +95,8 @@ class Player(Entity):
         maze: 'Maze',
         position: tuple[int, int],
     ) -> None:
-        super().__init__(maze, position, PACMAN_SPEED)
+        super().__init__(maze, position, Fore.YELLOW)
+        self._speed = PACMAN_SPEED
 
 
 class Ghost(ABC, Entity):
@@ -92,8 +110,9 @@ class Ghost(ABC, Entity):
             self,
             maze: 'Maze',
             position: tuple[int, int],
+            color: str
         ) -> None:
-            super().__init__(maze, position)
+            super().__init__(maze, position, color)
             self._target_tile: tuple[int, int]
             self._last_tile: tuple[int, int] = [-1, -1]
             self._mode: Ghost.Modes = Ghost.Modes.SCATTER
@@ -125,7 +144,7 @@ class Ghost(ABC, Entity):
     def _get_best_direction(self) -> str:
         # to do: exclude last cell from available cells
         x, y = self.position
-        current_cell: Maze.Cell = self._maze.grid[x][y]
+        current_cell: 'Maze.Cell' = self._maze.grid[x][y]
 
         return min(
             (pair for pair in current_cell.open_neighbours
@@ -142,7 +161,7 @@ class Ghost(ABC, Entity):
 
 class Blinky(Ghost):
     def __init__(self, maze: 'Maze'):
-        super().__init__(maze, (maze.size[0], 0))
+        super().__init__(maze, (maze.size[0] - 1, 0), Fore.RED)
 
     def _set_target_tile(self, mode: str) -> None:
         pass
@@ -150,7 +169,7 @@ class Blinky(Ghost):
 
 class Pinky(Ghost):
     def __init__(self, maze: 'Maze'):
-        super().__init__(maze, (0, 0))
+        super().__init__(maze, (0, 0), Fore.LIGHTMAGENTA_EX)
 
     def _set_target_tile(self, mode: str) -> None:
         pass
@@ -158,7 +177,7 @@ class Pinky(Ghost):
 
 class Inky(Ghost):
     def __init__(self, maze: 'Maze'):
-        super().__init__(maze, maze.size)
+        super().__init__(maze, [c - 1 for c in maze.size], Fore.CYAN)
 
     def _set_target_tile(self, mode: str) -> None:
         pass
@@ -166,7 +185,7 @@ class Inky(Ghost):
 
 class Clyde(Ghost):
     def __init__(self, maze: 'Maze'):
-        super().__init__(maze, (0, maze.size[1]))
+        super().__init__(maze, (0, maze.size[1] - 1), Fore.LIGHTRED_EX)
 
     def _set_target_tile(self, mode: str) -> None:
         pass

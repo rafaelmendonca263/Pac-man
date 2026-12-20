@@ -2,7 +2,7 @@ from mazegenerator import MazeGenerator
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .entities import Entity
+    from entities import Entity
 
 
 class Maze:
