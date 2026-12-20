@@ -1,64 +1,31 @@
-from enum import Enum
-from logic import Maze
+from colorama import Fore
+from typing import TYPE_CHECKING
 
-
-class Walls(Enum):
-    """Represents the possible states to print a wall.
-
-    Attributes:
-        EMPTY: No top wall.
-        TOP: Top wall.
-        LEFT: Left wall only.
-        RIGHT: Right wall only.
-        LEFT_AND_RIGHT: Left and right wall in the same cell.
-    """
-    EMPTY = '     '
-
-    TOP = '█████'
-
-    RIGHT = '    █'
-
-    LEFT = '█    '
-
-    LEFT_AND_RIGHT = '█   █'
-
-    def __str__(self) -> str:
-        """Turns each value into a string
-
-        Converts each value into a string for them to be printable instead of
-        an instance.
-
-        Returns:
-            str: The value being retrieved as a string.
-        """
-        return str(self.value)
+if TYPE_CHECKING:
+    from logic import Maze
 
 class Display:
-    @staticmethod
-    def _get_closed_walls(cell) -> list[str]:
-        directions = ["North", "East", "South", "West"]
-
-        return [
-            direction
-            for i, direction in enumerate(directions)
-            if cell & (1 << i)
-        ]
-
     @classmethod
-    def _get_combo(cls, walls) -> str:
-        if 'East' in walls and 'West' in walls:
-            combo = Walls.LEFT_AND_RIGHT
-        elif 'East' in walls:
-            combo = Walls.RIGHT
-        elif 'West' in walls:
-            combo = Walls.LEFT
+    def _get_combo(cls, cell: 'Maze.Cell') -> str:
+        middle: str = '   '
+        if len(cell.occupators) > 0:
+            middle_color: str = cell.occupators[-1].color
+            middle = middle_color + '███' + Fore.RESET
+
+
+        if 'left' in cell.closed_walls and 'right' in cell.closed_walls:
+            combo = '█' + middle + '█'
+        elif 'left' in cell.closed_walls:
+            combo = '█' + middle + ' '
+        elif 'right' in cell.closed_walls:
+            combo = ' ' + middle + '█'
         else:
-            combo = Walls.EMPTY
+            combo = ' ' + middle + ' '
 
         return str(combo)
 
     @classmethod
-    def print_maze(cls, maze: Maze) -> str:
+    def print_maze(cls, maze: 'Maze') -> str:
         """Returns the main maze output string for the user.
 
         Goes through the whole maze to append each cell's walls to the output
@@ -92,17 +59,16 @@ class Display:
 
                 output += '██'
                 for cell in row:
-                    walls = cls._get_closed_walls(cell.walls)
                     if i == 0:
-                        if 'North' in walls:
-                            output += str(Walls.TOP)
+                        if 'up' in cell.closed_walls:
+                            output += '█████'
                         else:
-                            output += str(Walls.LEFT_AND_RIGHT)
+                            output += '█   █'
                     else:
-                        if len(walls) == 4:
-                            output += cls._get_combo(cls._get_closed_walls(15))
+                        if len(cell.closed_walls) == 4:
+                            output += '█   █'
                         else:
-                            output += cls._get_combo(walls)
+                            output += cls._get_combo(cell)
 
                     if place_in_row == maze.size[1] - 1:
                         output += '██\n'

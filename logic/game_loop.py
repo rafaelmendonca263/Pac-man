@@ -1,6 +1,11 @@
 from .maze_builder import Maze
-from .entities import Blinky, Pinky, Inky, Clyde, Ghost
+from .entities import Blinky, Pinky, Inky, Clyde, Ghost, Player
 from parser import Config
+from graphics import Display
+from time import sleep
+import readchar
+import os
+import sys
 
 
 class Level:
@@ -19,14 +24,34 @@ class Level:
             Inky(maze),
             Clyde(maze)
         ]
+        self._player: Player = Player(maze, (3, 3))
 
-    def _init_level(self) -> None:
-        pass
+    @staticmethod
+    def _get_movement() -> str:
+        key = readchar.readkey()
+        direction: str = ''
+
+        match key:
+            case 'w' | 'W':
+                direction = 'up'
+            case 'a' | 'A':
+                direction = 'left'
+            case 's' | 'S':
+                direction = 'down'
+            case 'd' | 'D':
+                direction = 'right'
+
+        return direction
 
     def run(self) -> None:
-        self._init_level()
-        # To do: build level loop
-        pass
+        while True:
+            #EventHandler.handle_global_events()
+
+            self._player.move(self._get_movement())
+            os.system('clear')
+            print(Display.print_maze(self._map))
+            #sys.exit(0)
+            #sleep(.5)
 
 
 class LevelManager:
@@ -34,7 +59,7 @@ class LevelManager:
         self._config: Config = config
         self._lives: int = config.lives
         self._points: int = 0
-        self._levels: list[Maze] = self._create_levels(config.levels)
+        self._levels: list[Level] = self._create_levels(config.levels)
 
     @property
     def player_lives(self) -> int:

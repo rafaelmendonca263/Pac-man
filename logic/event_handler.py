@@ -3,13 +3,15 @@ import sys
 
 
 class EventHandler:
-    def handle_global_events(self) -> None:
+    @staticmethod
+    def handle_global_events() -> None:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
 
-    def handle_keybinds(self) -> dict[str, bool]:
+    @staticmethod
+    def handle_keybinds() -> dict[str, bool]:
         keys = pygame.key.get_pressed()
 
         return {
