@@ -12,8 +12,6 @@ def main() -> None:
     config_parser: ConfigParser = ConfigParser(config_file)
     config: Config = config_parser.get_config()
 
-    #mlx_init()
-
     while True:
         # Each one of these functions will handle events in
         # their own loops with logic.EventHandler
