@@ -96,13 +96,6 @@ class Maze:
         Args:
             size: The (width, height) of the maze in cells.
         """
-        self.generator: MazeGenerator = MazeGenerator(
-            size,
-            False,
-            (0, 0),
-            (0, 0)
-        )
-
         self.size: tuple[int, int] = size
         self.grid = self._build_maze()
 
@@ -116,9 +109,15 @@ class Maze:
             A 2D list of `Maze.Cell` objects, indexed as `grid[y][x]`.
         """
         maze: list[list['Maze.Cell']] = []
+        generator: MazeGenerator = MazeGenerator(
+            self.size,
+            False,
+            (0, 0),
+            (0, 0)
+        )
 
-        self.generator.generate()
-        for y, row in enumerate(self.generator.maze):
+        generator.generate()
+        for y, row in enumerate(generator.maze):
             maze.append([])
             for x, cell in enumerate(row):
                 maze[y].append(Maze.Cell(maze, cell, (x, y)))
