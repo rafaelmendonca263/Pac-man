@@ -5,12 +5,12 @@ description = "Pac-Man game project for 42 Lisboa"
 readme = "README.md"
 requires-python = ">=3.10, <3.13"
 dependencies = [
-    "pygame>=2.6.0",
     "json5>=0.17.3",
     "colorama>=0.4.6",
     "pydantic>=2.14.4",
     "mazegenerator",
-    "readchar"
+    "readchar",
+    "mlx",
 ]
 
 [dependency-groups]
@@ -33,4 +33,5 @@ members = [
 ]
 
 [tool.uv.sources]
-mazegenerator = { path = "wheels/mazegenerator-00001/mazegenerator-2.1.0-py3-none-any.whl" }
+mazegenerator = { path = "wheels/mazegenerator-2.1.0-py3-none-any.whl" }
+mlx = { path = "wheels/mlx-2.2-py3-none-any.whl" }
