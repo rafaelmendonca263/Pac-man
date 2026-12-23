@@ -48,7 +48,7 @@ class Level:
             #EventHandler.handle_global_events()
 
             os.system('clear')
-            print(Display.print_maze(self._map))
+            Display.print_maze()
             self._player.move(self._get_movement())
             #sys.exit(0)
             #sleep(.5)
