@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
-from abc import ABC, abstractmethod
 from enum import Enum
+from abc import ABC, abstractmethod
 from math import sqrt
 from colorama import Fore
 from .const_values import (
@@ -97,6 +97,17 @@ class Player(Entity):
     ) -> None:
         super().__init__(maze, position, Fore.YELLOW)
         self._speed = PACMAN_SPEED
+        self._facing: str = 'right'
+
+    @property
+    def facing(self) -> str:
+        return self._facing
+    
+    @facing.setter
+    def facing(self, direction: str) -> None:
+        if direction not in ['up', 'down', 'left', 'right']:
+            raise ValueError(f'"{direction}" is not a valid direction')
+        self._facing = direction
 
 
 class Ghost(ABC, Entity):
@@ -110,12 +121,22 @@ class Ghost(ABC, Entity):
             self,
             maze: 'Maze',
             position: tuple[int, int],
-            color: str
+            color: str,
+            pacman: Player
         ) -> None:
             super().__init__(maze, position, color)
             self._target_tile: tuple[int, int]
             self._last_tile: tuple[int, int] = [-1, -1]
-            self._mode: Ghost.Modes = Ghost.Modes.SCATTER
+            self._mode: 'Ghost.Modes' = Ghost.Modes.SCATTER
+            self._corner: tuple[int, int]
+            self._pacman: Player = pacman
+
+    def mode_setter(self, mode: 'Ghost.Modes') -> None:
+        if not isinstance(mode, Ghost.Modes):
+            raise ValueError('Mode should be a Ghost.Modes enumeration value')
+        self._mode = mode
+
+    mode = property(fset=mode_setter)
 
     @property
     def speed(self) -> float:
@@ -127,9 +148,11 @@ class Ghost(ABC, Entity):
             case Ghost.Modes.EATEN:
                 return EATEN_SPEED
 
-    def move(self, direction) -> bool:
+    def move(self) -> bool:
         temp: tuple[int, int] = self.position
+        direction: str = self._get_best_direction()
         if super().move(direction):
+            print(self._target_tile)
             self._last_tile = temp
             return True
         return False
@@ -142,7 +165,6 @@ class Ghost(ABC, Entity):
         )
 
     def _get_best_direction(self) -> str:
-        # to do: exclude last cell from available cells
         x, y = self.position
         current_cell: 'Maze.Cell' = self._maze.grid[x][y]
 
@@ -152,40 +174,76 @@ class Ghost(ABC, Entity):
             key=lambda cell: sqrt(
                 abs(cell[0].pos[0] - self._target_tile[0]) ** 2 +
                 abs(cell[0].pos[1] - self._target_tile[1])) ** 2
-        )[0]
+        )[1]
 
     @abstractmethod
-    def _set_target_tile(self, mode: str) -> None:
+    def _set_chase_target_tile(self) -> None:
         pass
+
+    @property
+    def _target_tile(self) -> tuple[int, int]:
+        match self._mode:
+            case Ghost.Modes.SCATTER | Ghost.Modes.EATEN:
+                return self._corner
+            case Ghost.Modes.FRIGHTENED:
+                # to do: frightened pathfinding
+                ...
+            case Ghost.Modes.CHASE:
+                return self._set_chase_target_tile()
 
 
 class Blinky(Ghost):
-    def __init__(self, maze: 'Maze'):
-        super().__init__(maze, (maze.size[0] - 1, 0), Fore.RED)
+    def __init__(self, maze: 'Maze', pacman: Player):
+        super().__init__(maze, (maze.size[0] - 1, 0), Fore.RED, pacman)
+        self._corner: tuple[int, int] = (maze.size[0] + 1, -2)
 
-    def _set_target_tile(self, mode: str) -> None:
-        pass
+    def _set_chase_target_tile(self) -> tuple[int, int]:
+        x: int = self._pacman.position[0]
+        y: int = self._pacman.position[1]
+
+        return (x, y)
 
 
 class Pinky(Ghost):
-    def __init__(self, maze: 'Maze'):
-        super().__init__(maze, (0, 0), Fore.LIGHTMAGENTA_EX)
+    def __init__(self, maze: 'Maze', pacman: Player):
+        super().__init__(maze, (0, 0), Fore.LIGHTMAGENTA_EX, pacman)
+        self._corner: tuple[int, int] = (-2, -2)
 
-    def _set_target_tile(self, mode: str) -> None:
-        pass
+    def _set_chase_target_tile(self) -> tuple[int, int]:
+        x: int = self._pacman.position[1]
+        y: int = self._pacman.position[0]
+
+        return (x, y)
+        #match self._pacman.facing:
+        #    case 'up':
+        #        return (x, y)
+        #    case 'down':
+        #        pass
+        #    case 'left':
+        #        pass
+        #    case 'right':
+        #        pass
 
 
 class Inky(Ghost):
-    def __init__(self, maze: 'Maze'):
-        super().__init__(maze, [c - 1 for c in maze.size], Fore.CYAN)
+    def __init__(self, maze: 'Maze', pacman: Player):
+        super().__init__(maze, [c - 1 for c in maze.size], Fore.CYAN, pacman)
+        self._corner: tuple[int, int] = tuple([c + 1 for c in maze.size])
 
-    def _set_target_tile(self, mode: str) -> None:
-        pass
+    def _set_chase_target_tile(self) -> tuple[int, int]:
+        x: int = self._pacman.position[0]
+        y: int = self._pacman.position[1]
+
+        return (x, y)
 
 
 class Clyde(Ghost):
-    def __init__(self, maze: 'Maze'):
-        super().__init__(maze, (0, maze.size[1] - 1), Fore.LIGHTRED_EX)
+    def __init__(self, maze: 'Maze', pacman: Player):
+        super().__init__(maze, (0, maze.size[1] - 1), Fore.GREEN, pacman)
+        self._corner: tuple[int, int] = (-2, maze.size[1] + 1)
 
-    def _set_target_tile(self, mode: str) -> None:
-        pass
+    def _set_chase_target_tile(self) -> tuple[int, int]:
+        x: int = self._pacman.position[0]
+        y: int = self._pacman.position[1]
+
+        return (x, y)

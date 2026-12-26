@@ -2,10 +2,8 @@ from .maze_builder import Maze
 from .entities import Blinky, Pinky, Inky, Clyde, Ghost, Player
 from parser import Config
 from graphics import Display
-from time import sleep
+import time
 import readchar
-import os
-import sys
 
 
 class Level:
@@ -18,13 +16,15 @@ class Level:
         self._map: Maze = maze
         self._number: int = lv_num
         self._manager: LevelManager = manager
-        self._ghosts: list[Ghost] = [
-            Blinky(maze),
-            Pinky(maze),
-            Inky(maze),
-            Clyde(maze)
-        ]
         self._player: Player = Player(maze, (3, 3))
+        self._ghosts: list[Ghost] = [
+            Blinky(maze, self._player),
+            Pinky(maze, self._player),
+            Inky(maze, self._player),
+            Clyde(maze, self._player)
+        ]
+        self._mode: Ghost.Modes = Ghost.Modes.SCATTER
+        self._mode_start: float
 
     @staticmethod
     def _get_movement() -> str:
@@ -43,13 +43,36 @@ class Level:
 
         return direction
 
+    def _update_ghosts_mode(self) -> None:
+        for ghost in self._ghosts:
+            ghost.mode = self._mode
+
+    def _tick_update(self) -> None:
+        mode_time: float = time.time() - self._mode_start
+
+        if mode_time >= 20 and self._mode == Ghost.Modes.CHASE:
+            self._mode = Ghost.Modes.SCATTER
+            mode_time = time.time()
+        if mode_time >= 7 and self._mode == Ghost.Modes.SCATTER:
+            self._mode = Ghost.Modes.CHASE
+            mode_time = time.time()
+
+        self._update_ghosts_mode()
+        print(str(self._mode) + '\n')
+
+        for ghost in self._ghosts:
+            print(ghost.__class__.__name__ + ':')
+            ghost.move()
+
     def run(self) -> None:
+        self._mode_start = time.time()
+
         while True:
             #EventHandler.handle_global_events()
 
-            os.system('clear')
             print(Display.print_maze(self._map))
             self._player.move(self._get_movement())
+            self._tick_update()
             #sys.exit(0)
             #sleep(.5)
 
